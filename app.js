@@ -1,0 +1,318 @@
+const storageKey = "todayTodo.tasks.v1";
+
+const priorityConfig = {
+  high: { label: "重要", className: "priority-high", weight: 0 },
+  medium: { label: "普通", className: "priority-medium", weight: 1 },
+  low: { label: "轻松", className: "priority-low", weight: 2 },
+};
+
+const state = {
+  filter: "all",
+  tasks: loadTasks(),
+};
+
+const elements = {
+  form: document.querySelector("#taskForm"),
+  input: document.querySelector("#taskInput"),
+  date: document.querySelector("#dateInput"),
+  time: document.querySelector("#timeInput"),
+  priority: document.querySelector("#priorityInput"),
+  list: document.querySelector("#taskList"),
+  template: document.querySelector("#taskTemplate"),
+  empty: document.querySelector("#emptyState"),
+  total: document.querySelector("#totalCount"),
+  active: document.querySelector("#activeCount"),
+  done: document.querySelector("#doneCount"),
+  progressText: document.querySelector("#progressText"),
+  progressFill: document.querySelector("#progressFill"),
+  todayLabel: document.querySelector("#todayLabel"),
+  clearDone: document.querySelector("#clearDoneButton"),
+  exportButton: document.querySelector("#exportButton"),
+  importButton: document.querySelector("#importButton"),
+  importFile: document.querySelector("#importFile"),
+  filters: document.querySelectorAll(".filter-button"),
+};
+
+elements.date.value = getDateKey();
+refreshTodayLabel();
+persistIfMigrated();
+
+elements.form.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const title = elements.input.value.trim();
+  if (!title) return;
+
+  state.tasks.push({
+    id: crypto.randomUUID(),
+    title,
+    date: elements.date.value || getDateKey(),
+    time: elements.time.value,
+    priority: elements.priority.value,
+    done: false,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  });
+
+  elements.form.reset();
+  elements.date.value = getDateKey();
+  elements.priority.value = "medium";
+  elements.input.focus();
+  persistAndRender();
+});
+
+elements.clearDone.addEventListener("click", () => {
+  setFilter("done");
+});
+
+elements.exportButton.addEventListener("click", exportTasks);
+
+elements.importButton.addEventListener("click", () => {
+  elements.importFile.click();
+});
+
+elements.importFile.addEventListener("change", importTasks);
+
+elements.filters.forEach((button) => {
+  button.addEventListener("click", () => {
+    setFilter(button.dataset.filter);
+  });
+});
+
+function setFilter(filter) {
+  state.filter = filter;
+  elements.filters.forEach((item) => {
+    const isActive = item.dataset.filter === filter;
+    item.classList.toggle("active", isActive);
+    item.setAttribute("aria-selected", String(isActive));
+  });
+  render();
+}
+
+function loadTasks() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    if (!Array.isArray(saved)) return [];
+
+    return saved.map(normalizeTask).filter((task) => task.title);
+  } catch {
+    return [];
+  }
+}
+
+function normalizeTask(task) {
+  const today = getDateKey();
+  const priority = priorityConfig[task.priority] ? task.priority : "medium";
+
+  return {
+    id: task.id || crypto.randomUUID(),
+    title: String(task.title || "").trim(),
+    date: task.date || today,
+    time: task.time || "",
+    priority,
+    done: Boolean(task.done),
+    createdAt: task.createdAt || Date.now(),
+    updatedAt: task.updatedAt || task.createdAt || Date.now(),
+  };
+}
+
+function persistIfMigrated() {
+  localStorage.setItem(storageKey, JSON.stringify(state.tasks));
+  render();
+}
+
+function persistAndRender() {
+  localStorage.setItem(storageKey, JSON.stringify(state.tasks));
+  render();
+}
+
+function exportTasks() {
+  const backup = {
+    app: "To Do List",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    tasks: state.tasks,
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `to-do-list-backup-${getDateKey()}.json`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+function importTasks(event) {
+  const [file] = event.target.files;
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.addEventListener("load", () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      const importedTasks = Array.isArray(parsed) ? parsed : parsed.tasks;
+      if (!Array.isArray(importedTasks)) {
+        throw new Error("Invalid backup file");
+      }
+
+      state.tasks = mergeTasks(state.tasks, importedTasks.map(normalizeTask).filter((task) => task.title));
+      persistAndRender();
+    } catch {
+      alert("导入失败：请选择由 To Do List 导出的 JSON 备份文件。");
+    } finally {
+      elements.importFile.value = "";
+    }
+  });
+  reader.readAsText(file);
+}
+
+function mergeTasks(currentTasks, importedTasks) {
+  const byId = new Map(currentTasks.map((task) => [task.id, task]));
+  importedTasks.forEach((task) => {
+    byId.set(task.id, task);
+  });
+  return [...byId.values()];
+}
+
+function render() {
+  const visibleTasks = [...state.tasks]
+    .filter((task) => {
+      if (state.filter === "active") return !task.done;
+      if (state.filter === "done") return task.done;
+      return true;
+    })
+    .sort(compareTasks);
+
+  elements.list.replaceChildren(...visibleTasks.map(createTaskNode));
+  elements.empty.classList.toggle("hidden", visibleTasks.length > 0);
+  updateStats();
+}
+
+function compareTasks(a, b) {
+  const aDate = a.date || "9999-12-31";
+  const bDate = b.date || "9999-12-31";
+  const aTime = a.time || "99:99";
+  const bTime = b.time || "99:99";
+
+  return (
+    a.done - b.done ||
+    aDate.localeCompare(bDate) ||
+    aTime.localeCompare(bTime) ||
+    priorityConfig[a.priority].weight - priorityConfig[b.priority].weight ||
+    a.createdAt - b.createdAt
+  );
+}
+
+function createTaskNode(task) {
+  const node = elements.template.content.firstElementChild.cloneNode(true);
+  const config = priorityConfig[task.priority] || priorityConfig.medium;
+  const title = node.querySelector(".task-title");
+  const meta = node.querySelector(".task-meta");
+  const pill = node.querySelector(".priority-pill");
+  const check = node.querySelector(".check-button");
+  const remove = node.querySelector(".delete-button");
+  const edit = node.querySelector(".edit-button");
+  const viewMode = node.querySelector(".view-mode");
+  const editMode = node.querySelector(".edit-mode");
+  const editTitle = node.querySelector(".edit-title");
+  const editDate = node.querySelector(".edit-date");
+  const editTime = node.querySelector(".edit-time");
+  const editPriority = node.querySelector(".edit-priority");
+  const cancel = node.querySelector(".cancel-button");
+
+  node.classList.toggle("done", task.done);
+  title.textContent = task.title;
+  pill.textContent = config.label;
+  pill.className = `priority-pill ${config.className}`;
+  meta.textContent = formatMeta(task);
+
+  check.addEventListener("click", () => {
+    task.done = !task.done;
+    task.updatedAt = Date.now();
+    persistAndRender();
+  });
+
+  edit.addEventListener("click", () => {
+    editTitle.value = task.title;
+    editDate.value = task.date || getDateKey();
+    editTime.value = task.time || "";
+    editPriority.value = task.priority;
+    node.classList.add("editing");
+    viewMode.classList.add("hidden");
+    editMode.classList.remove("hidden");
+    edit.classList.add("hidden");
+    editTitle.focus();
+  });
+
+  cancel.addEventListener("click", () => {
+    node.classList.remove("editing");
+    viewMode.classList.remove("hidden");
+    editMode.classList.add("hidden");
+    edit.classList.remove("hidden");
+  });
+
+  editMode.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const nextTitle = editTitle.value.trim();
+    if (!nextTitle) return;
+
+    task.title = nextTitle;
+    task.date = editDate.value || getDateKey();
+    task.time = editTime.value;
+    task.priority = editPriority.value;
+    task.updatedAt = Date.now();
+    persistAndRender();
+  });
+
+  remove.addEventListener("click", () => {
+    state.tasks = state.tasks.filter((item) => item.id !== task.id);
+    persistAndRender();
+  });
+
+  return node;
+}
+
+function formatMeta(task) {
+  const dateText = task.date ? formatDate(task.date) : "未设置日期";
+  const timeText = task.time ? task.time : "未设置时间";
+  return `${dateText} · ${timeText}`;
+}
+
+function formatDate(value) {
+  const [year, month, day] = value.split("-").map(Number);
+  if (!year || !month || !day) return value;
+
+  return new Intl.DateTimeFormat("zh-CN", {
+    month: "long",
+    day: "numeric",
+    weekday: "short",
+  }).format(new Date(year, month - 1, day));
+}
+
+function updateStats() {
+  const total = state.tasks.length;
+  const done = state.tasks.filter((task) => task.done).length;
+  const active = total - done;
+  const progress = total ? Math.round((done / total) * 100) : 0;
+
+  elements.total.textContent = total;
+  elements.active.textContent = active;
+  elements.done.textContent = done;
+  elements.progressText.textContent = `${progress}%`;
+  elements.progressFill.style.width = `${progress}%`;
+}
+
+function refreshTodayLabel() {
+  elements.todayLabel.textContent = new Intl.DateTimeFormat("zh-CN", {
+    dateStyle: "full",
+  }).format(new Date());
+}
+
+function getDateKey(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}

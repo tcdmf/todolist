@@ -1,0 +1,524 @@
+:root {
+  color-scheme: light;
+  --bg: #fbf7ff;
+  --surface: #fffdfd;
+  --surface-strong: #f2edff;
+  --text: #39364d;
+  --muted: #7b7690;
+  --line: #e7def6;
+  --accent: #a9c7ff;
+  --accent-strong: #9b8df4;
+  --accent-soft: #ece7ff;
+  --blue: #c8dcff;
+  --purple: #d8c9ff;
+  --pink: #ffcde1;
+  --yellow: #fff0ad;
+  --danger: #d76e92;
+  --shadow: 0 18px 45px rgba(111, 93, 145, 0.15);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 10% 12%, rgba(200, 220, 255, 0.78), transparent 30%),
+    radial-gradient(circle at 86% 8%, rgba(255, 205, 225, 0.72), transparent 28%),
+    linear-gradient(145deg, rgba(255, 240, 173, 0.72), rgba(216, 201, 255, 0.54) 48%, rgba(200, 220, 255, 0.62)),
+    var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.app-shell {
+  width: min(1040px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 40px 0;
+}
+
+.topbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 22px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: #8174d6;
+  font-weight: 700;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2.4rem, 6vw, 5.4rem);
+  line-height: 0.95;
+}
+
+.progress-card {
+  width: min(260px, 42vw);
+  padding: 18px;
+  background: rgba(255, 253, 251, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(16px);
+}
+
+.progress-card span {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 1.7rem;
+  font-weight: 800;
+}
+
+.progress-track {
+  height: 10px;
+  overflow: hidden;
+  background: var(--surface-strong);
+  border-radius: 999px;
+}
+
+.progress-fill {
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, var(--blue), var(--purple), var(--pink), var(--yellow));
+  border-radius: inherit;
+  transition: width 180ms ease;
+}
+
+.composer,
+.task-panel,
+.metric {
+  background: rgba(255, 253, 253, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+.composer {
+  padding: 14px;
+  margin-bottom: 16px;
+}
+
+form {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 150px 130px 130px auto;
+  gap: 10px;
+  align-items: end;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+input,
+select {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 13px;
+  color: var(--text);
+  background: #fffafd;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  outline: none;
+}
+
+input:focus,
+select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.task-input-wrap {
+  color: transparent;
+}
+
+.primary-button,
+.ghost-button,
+.filter-button {
+  min-height: 46px;
+  border: 0;
+  border-radius: 8px;
+  font-weight: 800;
+}
+
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 112px;
+  padding: 0 18px;
+  color: #35315d;
+  background: linear-gradient(135deg, var(--blue), var(--purple));
+}
+
+.primary-button:hover {
+  background: linear-gradient(135deg, #bad1ff, #c8bbff);
+}
+
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.metric {
+  padding: 18px;
+}
+
+.metric span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 2rem;
+  font-weight: 850;
+}
+
+.metric p {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.task-panel {
+  min-height: 360px;
+  padding: 16px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.filters {
+  display: inline-flex;
+  gap: 6px;
+  padding: 5px;
+  background: var(--surface-strong);
+  border-radius: 8px;
+}
+
+.filter-button {
+  min-width: 76px;
+  padding: 0 14px;
+  color: var(--muted);
+  background: transparent;
+}
+
+.filter-button.active {
+  color: var(--text);
+  background: #fffdfd;
+  box-shadow: 0 6px 18px rgba(34, 50, 70, 0.1);
+}
+
+.ghost-button {
+  min-height: 46px;
+  padding: 0 14px;
+  color: var(--danger);
+  background: rgba(255, 205, 225, 0.22);
+  border: 1px solid rgba(215, 110, 146, 0.24);
+  border-radius: 8px;
+  font-weight: 800;
+}
+
+.ghost-button:hover {
+  background: #ffe5ee;
+}
+
+.task-list {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.task-item {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 64px 42px;
+  gap: 12px;
+  align-items: center;
+  min-height: 72px;
+  padding: 12px;
+  background: #fffdfd;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.task-item.done {
+  background: #faf7ff;
+}
+
+.check-button,
+.delete-button,
+.edit-button {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+}
+
+.check-button {
+  position: relative;
+  background: #fffafd;
+  border: 1px solid var(--line);
+}
+
+.done .check-button {
+  background: #b9a9ff;
+  border-color: #b9a9ff;
+}
+
+.done .check-button::after {
+  position: absolute;
+  inset: 8px 12px 12px 13px;
+  display: block;
+  width: 12px;
+  height: 18px;
+  border: solid white;
+  border-width: 0 3px 3px 0;
+  content: "";
+  transform: rotate(45deg);
+}
+
+.task-content {
+  min-width: 0;
+}
+
+.view-mode {
+  min-width: 0;
+}
+
+.task-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.task-title {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 800;
+}
+
+.done .task-title {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.priority-pill {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.priority-high {
+  color: #96506a;
+  background: #ffd6e7;
+}
+
+.priority-medium {
+  color: #57629f;
+  background: #dfe9ff;
+}
+
+.priority-low {
+  color: #8b7141;
+  background: #fff1bd;
+}
+
+.task-meta {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.edit-mode {
+  display: grid;
+  gap: 10px;
+}
+
+.edit-fields {
+  display: grid;
+  grid-template-columns: 150px 130px 130px;
+  gap: 10px;
+}
+
+.edit-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.small-button,
+.edit-button {
+  border: 0;
+  border-radius: 8px;
+  font-weight: 800;
+}
+
+.small-button {
+  min-height: 38px;
+  padding: 0 14px;
+}
+
+.save-button,
+.edit-button {
+  color: #35315d;
+  background: var(--blue);
+}
+
+.cancel-button {
+  color: var(--muted);
+  background: var(--surface-strong);
+}
+
+.edit-button {
+  width: 64px;
+  color: #4d477c;
+}
+
+.edit-button:hover,
+.save-button:hover {
+  background: var(--purple);
+}
+
+.delete-button {
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  font-size: 1.6rem;
+}
+
+.delete-button:hover {
+  color: var(--danger);
+  background: #ffe5ee;
+}
+
+.empty-state {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  padding: 28px;
+  text-align: center;
+}
+
+.empty-state h2 {
+  margin: 0 0 8px;
+  font-size: 1.35rem;
+}
+
+.empty-state p {
+  max-width: 360px;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.hidden {
+  display: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .app-shell {
+    width: min(100% - 20px, 680px);
+    padding: 24px 0;
+  }
+
+  .topbar {
+    display: grid;
+  }
+
+  .progress-card {
+    width: 100%;
+  }
+
+  form,
+  .dashboard {
+    grid-template-columns: 1fr;
+  }
+
+  .edit-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .toolbar-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .filter-button,
+  .ghost-button {
+    width: 100%;
+  }
+
+  .task-title-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .task-item {
+    grid-template-columns: 42px minmax(0, 1fr) 42px;
+  }
+
+  .edit-button {
+    grid-column: 2;
+    width: 100%;
+  }
+
+  .delete-button {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>To Do List</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="topbar" aria-labelledby="app-title">
+        <div>
+          <p class="eyebrow" id="todayLabel"></p>
+          <h1 id="app-title">To Do List</h1>
+        </div>
+        <div class="progress-card" aria-label="完成进度">
+          <span id="progressText">0%</span>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="composer" aria-label="添加事项">
+        <form id="taskForm">
+          <label class="task-input-wrap">
+            <span class="visually-hidden">事项内容</span>
+            <input id="taskInput" type="text" placeholder="写下一条备忘或待办事项" autocomplete="off" required />
+          </label>
+          <label>
+            <span>日期</span>
+            <input id="dateInput" type="date" />
+          </label>
+          <label>
+            <span>时间</span>
+            <input id="timeInput" type="time" />
+          </label>
+          <label>
+            <span>优先级</span>
+            <select id="priorityInput">
+              <option value="medium">普通</option>
+              <option value="high">重要</option>
+              <option value="low">轻松</option>
+            </select>
+          </label>
+          <button type="submit" class="primary-button" aria-label="添加事项">
+            <span aria-hidden="true">+</span>
+            添加
+          </button>
+        </form>
+      </section>
+
+      <section class="dashboard" aria-label="事项概览">
+        <div class="metric">
+          <span id="totalCount">0</span>
+          <p>总事项</p>
+        </div>
+        <div class="metric">
+          <span id="activeCount">0</span>
+          <p>待完成</p>
+        </div>
+        <div class="metric">
+          <span id="doneCount">0</span>
+          <p>已完成</p>
+        </div>
+      </section>
+
+      <section class="task-panel" aria-label="事项列表">
+        <div class="toolbar">
+          <div class="filters" role="tablist" aria-label="筛选事项">
+            <button type="button" class="filter-button active" data-filter="all" role="tab" aria-selected="true">全部</button>
+            <button type="button" class="filter-button" data-filter="active" role="tab" aria-selected="false">待办</button>
+            <button type="button" class="filter-button" data-filter="done" role="tab" aria-selected="false">完成</button>
+          </div>
+          <div class="toolbar-actions">
+            <button type="button" class="ghost-button" id="exportButton">导出备份</button>
+            <button type="button" class="ghost-button" id="importButton">导入备份</button>
+            <button type="button" class="ghost-button" id="clearDoneButton">历史完成</button>
+            <input type="file" id="importFile" accept="application/json,.json" class="visually-hidden" />
+          </div>
+        </div>
+
+        <ul id="taskList" class="task-list" aria-live="polite"></ul>
+
+        <div class="empty-state" id="emptyState">
+          <h2>先写下一件小事</h2>
+          <p>像备忘录一样记下来，需要完成的事项仍然可以轻轻勾掉。</p>
+        </div>
+      </section>
+    </main>
+
+    <template id="taskTemplate">
+      <li class="task-item">
+        <button type="button" class="check-button" aria-label="切换完成状态"></button>
+        <div class="task-content">
+          <div class="view-mode">
+            <div class="task-title-row">
+              <p class="task-title"></p>
+              <span class="priority-pill"></span>
+            </div>
+            <p class="task-meta"></p>
+          </div>
+          <form class="edit-mode hidden">
+            <input class="edit-title" type="text" aria-label="编辑事项内容" required />
+            <div class="edit-fields">
+              <input class="edit-date" type="date" aria-label="编辑日期" />
+              <input class="edit-time" type="time" aria-label="编辑时间" />
+              <select class="edit-priority" aria-label="编辑优先级">
+                <option value="medium">普通</option>
+                <option value="high">重要</option>
+                <option value="low">轻松</option>
+              </select>
+            </div>
+            <div class="edit-actions">
+              <button type="submit" class="small-button save-button">保存</button>
+              <button type="button" class="small-button cancel-button">取消</button>
+            </div>
+          </form>
+        </div>
+        <button type="button" class="edit-button" aria-label="编辑事项">编辑</button>
+        <button type="button" class="delete-button" aria-label="删除事项">×</button>
+      </li>
+    </template>
+
+    <script src="app.js"></script>
+  </body>
+</html>

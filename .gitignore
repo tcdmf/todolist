@@ -1,0 +1,12 @@
+.DS_Store
+*.zip
+*.app/
+*.command
+todo_native
+MinimalApp.m
+MinimalTest.app/
+TodoNative.m
+TodoNative.swift
+desktop_app.py
+launch_todo.applescript
+launcher.c
