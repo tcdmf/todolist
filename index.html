@@ -65,6 +65,29 @@
         </div>
       </section>
 
+      <section class="report-panel" aria-label="完成事项报告">
+        <div class="report-header">
+          <div>
+            <p class="section-label">完成事项报告</p>
+            <h2>日报 / 周报</h2>
+          </div>
+          <button type="button" class="ghost-button" id="copyReportButton">复制报告</button>
+        </div>
+        <div class="report-controls">
+          <label>
+            <span>日报日期</span>
+            <input id="dailyReportDate" type="date" />
+          </label>
+          <button type="button" class="report-button" id="dailyReportButton">生成日报</button>
+          <label>
+            <span>周报周次</span>
+            <input id="weeklyReportWeek" type="week" />
+          </label>
+          <button type="button" class="report-button" id="weeklyReportButton">生成周报</button>
+        </div>
+        <pre id="reportOutput" class="report-output">选择日期或周次后，生成已完成事项报告。</pre>
+      </section>
+
       <section class="task-panel" aria-label="事项列表">
         <div class="toolbar">
           <div class="filters" role="tablist" aria-label="筛选事项">

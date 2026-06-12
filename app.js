@@ -30,10 +30,18 @@ const elements = {
   exportButton: document.querySelector("#exportButton"),
   importButton: document.querySelector("#importButton"),
   importFile: document.querySelector("#importFile"),
+  dailyReportDate: document.querySelector("#dailyReportDate"),
+  dailyReportButton: document.querySelector("#dailyReportButton"),
+  weeklyReportWeek: document.querySelector("#weeklyReportWeek"),
+  weeklyReportButton: document.querySelector("#weeklyReportButton"),
+  reportOutput: document.querySelector("#reportOutput"),
+  copyReportButton: document.querySelector("#copyReportButton"),
   filters: document.querySelectorAll(".filter-button"),
 };
 
 elements.date.value = getDateKey();
+elements.dailyReportDate.value = getDateKey();
+elements.weeklyReportWeek.value = getWeekKey();
 refreshTodayLabel();
 persistIfMigrated();
 
@@ -73,6 +81,29 @@ elements.importButton.addEventListener("click", () => {
 
 elements.importFile.addEventListener("change", importTasks);
 
+elements.dailyReportButton.addEventListener("click", () => {
+  elements.reportOutput.textContent = buildDailyReport(elements.dailyReportDate.value || getDateKey());
+});
+
+elements.weeklyReportButton.addEventListener("click", () => {
+  elements.reportOutput.textContent = buildWeeklyReport(elements.weeklyReportWeek.value || getWeekKey());
+});
+
+elements.copyReportButton.addEventListener("click", async () => {
+  const reportText = elements.reportOutput.textContent.trim();
+  if (!reportText || reportText === "选择日期或周次后，生成已完成事项报告。") return;
+
+  try {
+    await navigator.clipboard.writeText(reportText);
+    elements.copyReportButton.textContent = "已复制";
+    window.setTimeout(() => {
+      elements.copyReportButton.textContent = "复制报告";
+    }, 1200);
+  } catch {
+    alert("复制失败，请手动选中报告文字复制。");
+  }
+});
+
 elements.filters.forEach((button) => {
   button.addEventListener("click", () => {
     setFilter(button.dataset.filter);
@@ -111,6 +142,7 @@ function normalizeTask(task) {
     time: task.time || "",
     priority,
     done: Boolean(task.done),
+    completedAt: task.completedAt || null,
     createdAt: task.createdAt || Date.now(),
     updatedAt: task.updatedAt || task.createdAt || Date.now(),
   };
@@ -230,6 +262,7 @@ function createTaskNode(task) {
 
   check.addEventListener("click", () => {
     task.done = !task.done;
+    task.completedAt = task.done ? Date.now() : null;
     task.updatedAt = Date.now();
     persistAndRender();
   });
@@ -304,6 +337,96 @@ function updateStats() {
   elements.progressFill.style.width = `${progress}%`;
 }
 
+function buildDailyReport(dateKey) {
+  const tasks = completedTasksForDate(dateKey);
+  const title = `${formatFullDate(dateKey)} 日报`;
+  return formatReport(title, tasks, `完成事项 ${tasks.length} 项`, "当天暂无已完成事项。");
+}
+
+function buildWeeklyReport(weekKey) {
+  const range = getWeekRange(weekKey);
+  const tasks = completedTasksInRange(range.start, range.end);
+  const title = `${formatFullDate(range.start)} - ${formatFullDate(range.end)} 周报`;
+  const lines = [title, `完成事项 ${tasks.length} 项`, ""];
+
+  if (!tasks.length) {
+    lines.push("本周暂无已完成事项。");
+    return lines.join("\n");
+  }
+
+  const groups = groupTasksByDate(tasks);
+  Object.entries(groups).forEach(([date, items]) => {
+    lines.push(`${formatFullDate(date)}（${items.length} 项）`);
+    items.forEach((task, index) => {
+      lines.push(`${index + 1}. ${formatTaskLine(task)}`);
+    });
+    lines.push("");
+  });
+
+  return lines.join("\n").trim();
+}
+
+function formatReport(title, tasks, summary, emptyMessage) {
+  const lines = [title, summary, ""];
+
+  if (!tasks.length) {
+    lines.push(emptyMessage);
+    return lines.join("\n");
+  }
+
+  tasks.forEach((task, index) => {
+    lines.push(`${index + 1}. ${formatTaskLine(task)}`);
+  });
+
+  return lines.join("\n");
+}
+
+function completedTasksForDate(dateKey) {
+  return state.tasks.filter((task) => task.done && task.date === dateKey).sort(compareReportTasks);
+}
+
+function completedTasksInRange(startDateKey, endDateKey) {
+  return state.tasks
+    .filter((task) => task.done && task.date >= startDateKey && task.date <= endDateKey)
+    .sort(compareReportTasks);
+}
+
+function compareReportTasks(a, b) {
+  const aTime = a.time || "99:99";
+  const bTime = b.time || "99:99";
+
+  return (
+    a.date.localeCompare(b.date) ||
+    aTime.localeCompare(bTime) ||
+    priorityConfig[a.priority].weight - priorityConfig[b.priority].weight ||
+    a.createdAt - b.createdAt
+  );
+}
+
+function groupTasksByDate(tasks) {
+  return tasks.reduce((groups, task) => {
+    groups[task.date] ||= [];
+    groups[task.date].push(task);
+    return groups;
+  }, {});
+}
+
+function formatTaskLine(task) {
+  const time = task.time ? `${task.time} · ` : "";
+  const priority = priorityConfig[task.priority]?.label || "普通";
+  return `${time}${task.title}（${priority}）`;
+}
+
+function formatFullDate(dateKey) {
+  const date = parseDateKey(dateKey);
+  return new Intl.DateTimeFormat("zh-CN", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    weekday: "long",
+  }).format(date);
+}
+
 function refreshTodayLabel() {
   elements.todayLabel.textContent = new Intl.DateTimeFormat("zh-CN", {
     dateStyle: "full",
@@ -315,4 +438,43 @@ function getDateKey(date = new Date()) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+function getWeekKey(date = new Date()) {
+  const thursday = new Date(date);
+  thursday.setHours(0, 0, 0, 0);
+  thursday.setDate(thursday.getDate() + 3 - ((thursday.getDay() + 6) % 7));
+  const weekOne = new Date(thursday.getFullYear(), 0, 4);
+  const week =
+    1 + Math.round(((thursday - weekOne) / 86400000 - 3 + ((weekOne.getDay() + 6) % 7)) / 7);
+  return `${thursday.getFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+
+function getWeekRange(weekKey) {
+  const match = /^(\d{4})-W(\d{2})$/.exec(weekKey);
+  if (!match) {
+    const today = getDateKey();
+    return { start: today, end: today };
+  }
+
+  const year = Number(match[1]);
+  const week = Number(match[2]);
+  const janFourth = new Date(year, 0, 4);
+  const weekOneMonday = new Date(janFourth);
+  weekOneMonday.setDate(janFourth.getDate() - ((janFourth.getDay() + 6) % 7));
+
+  const start = new Date(weekOneMonday);
+  start.setDate(weekOneMonday.getDate() + (week - 1) * 7);
+  const end = new Date(start);
+  end.setDate(start.getDate() + 6);
+
+  return {
+    start: getDateKey(start),
+    end: getDateKey(end),
+  };
+}
+
+function parseDateKey(dateKey) {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  return new Date(year, month - 1, day);
 }

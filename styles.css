@@ -102,6 +102,7 @@ h1 {
 }
 
 .composer,
+.report-panel,
 .task-panel,
 .metric {
   background: rgba(255, 253, 253, 0.9);
@@ -198,6 +199,67 @@ select:focus {
   margin: 0;
   color: var(--muted);
   font-weight: 700;
+}
+
+.report-panel {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 16px;
+}
+
+.report-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.section-label {
+  margin: 0 0 4px;
+  color: #8174d6;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.report-header h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.report-controls {
+  display: grid;
+  grid-template-columns: 150px auto 150px auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.report-button {
+  min-height: 46px;
+  padding: 0 16px;
+  color: #35315d;
+  background: var(--blue);
+  border: 0;
+  border-radius: 8px;
+  font-weight: 800;
+}
+
+.report-button:hover {
+  background: var(--purple);
+}
+
+.report-output {
+  min-height: 150px;
+  max-height: 320px;
+  margin: 0;
+  overflow: auto;
+  padding: 14px;
+  color: var(--text);
+  background: #fffafd;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: 0.95rem/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
 }
 
 .task-panel {
@@ -474,8 +536,14 @@ select:focus {
   }
 
   form,
-  .dashboard {
+  .dashboard,
+  .report-controls {
     grid-template-columns: 1fr;
+  }
+
+  .report-header {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .edit-fields {
