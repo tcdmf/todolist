@@ -508,6 +508,21 @@ select:focus {
   line-height: 1.7;
 }
 
+.report-panel.collapsed .report-controls,
+.report-panel.collapsed .report-output {
+  display: none;
+}
+
+#toggleReportButton {
+  color: var(--muted);
+  background: var(--surface-strong);
+  border: 1px solid var(--line);
+}
+
+#toggleReportButton:hover {
+  background: var(--accent-soft);
+}
+
 .hidden {
   display: none;
 }

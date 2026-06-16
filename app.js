@@ -1,4 +1,5 @@
 const storageKey = "todayTodo.tasks.v1";
+const reportCollapsedKey = "todayTodo.reportCollapsed.v1";
 
 const priorityConfig = {
   high: { label: "重要", className: "priority-high", weight: 0 },
@@ -36,6 +37,8 @@ const elements = {
   weeklyReportButton: document.querySelector("#weeklyReportButton"),
   reportOutput: document.querySelector("#reportOutput"),
   copyReportButton: document.querySelector("#copyReportButton"),
+  toggleReportButton: document.querySelector("#toggleReportButton"),
+  reportPanel: document.querySelector(".report-panel"),
   filters: document.querySelectorAll(".filter-button"),
 };
 
@@ -43,6 +46,7 @@ elements.date.value = getDateKey();
 elements.dailyReportDate.value = getDateKey();
 elements.weeklyReportWeek.value = getWeekKey();
 refreshTodayLabel();
+restoreReportCollapsed();
 persistIfMigrated();
 
 elements.form.addEventListener("submit", (event) => {
@@ -102,6 +106,13 @@ elements.copyReportButton.addEventListener("click", async () => {
   } catch {
     alert("复制失败，请手动选中报告文字复制。");
   }
+});
+
+elements.toggleReportButton.addEventListener("click", () => {
+  const collapsed = elements.reportPanel.classList.toggle("collapsed");
+  localStorage.setItem(reportCollapsedKey, JSON.stringify(collapsed));
+  elements.toggleReportButton.textContent = collapsed ? "展开" : "收起";
+  elements.toggleReportButton.setAttribute("aria-label", collapsed ? "展开报告面板" : "收起报告面板");
 });
 
 elements.filters.forEach((button) => {
@@ -431,6 +442,19 @@ function refreshTodayLabel() {
   elements.todayLabel.textContent = new Intl.DateTimeFormat("zh-CN", {
     dateStyle: "full",
   }).format(new Date());
+}
+
+function restoreReportCollapsed() {
+  try {
+    const collapsed = JSON.parse(localStorage.getItem(reportCollapsedKey));
+    if (collapsed) {
+      elements.reportPanel.classList.add("collapsed");
+      elements.toggleReportButton.textContent = "展开";
+      elements.toggleReportButton.setAttribute("aria-label", "展开报告面板");
+    }
+  } catch {
+    // ignore
+  }
 }
 
 function getDateKey(date = new Date()) {
