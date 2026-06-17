@@ -38,6 +38,7 @@ const elements = {
   reportOutput: document.querySelector("#reportOutput"),
   copyReportButton: document.querySelector("#copyReportButton"),
   toggleReportButton: document.querySelector("#toggleReportButton"),
+  syncRemindersButton: document.querySelector("#syncRemindersButton"),
   reportPanel: document.querySelector(".report-panel"),
   filters: document.querySelectorAll(".filter-button"),
 };
@@ -113,6 +114,10 @@ elements.toggleReportButton.addEventListener("click", () => {
   localStorage.setItem(reportCollapsedKey, JSON.stringify(collapsed));
   elements.toggleReportButton.textContent = collapsed ? "展开" : "收起";
   elements.toggleReportButton.setAttribute("aria-label", collapsed ? "展开报告面板" : "收起报告面板");
+});
+
+elements.syncRemindersButton.addEventListener("click", () => {
+  syncToReminders();
 });
 
 elements.filters.forEach((button) => {
@@ -501,4 +506,149 @@ function getWeekRange(weekKey) {
 function parseDateKey(dateKey) {
   const [year, month, day] = dateKey.split("-").map(Number);
   return new Date(year, month - 1, day);
+}
+
+function syncToReminders() {
+  if (!state.tasks.length) {
+    alert("当前没有事项可供同步。");
+    return;
+  }
+
+  const tasks = state.tasks.map((task) => ({
+    title: task.title,
+    date: task.date,
+    time: task.time,
+    priority: task.priority,
+    done: task.done,
+  }));
+
+  const tasksLiteral = JSON.stringify(tasks, null, 2);
+  const script = generateSyncScript(tasksLiteral);
+
+  const blob = new Blob([script], { type: "application/octet-stream" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "sync-todolist.command";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+
+  alert(
+    "已下载 sync-todolist.command 脚本。\n\n" +
+      "下一步：\n" +
+      "1. 在访达中找到该文件\n" +
+      "2. 双击运行（首次需右键 → 「打开」以绕过安全提示）\n" +
+      "3. 脚本会自动将事项写入 Mac 提醒事项\n" +
+      "4. iCloud 会自动同步到你的 iPhone"
+  );
+}
+
+function generateSyncScript(tasksLiteral) {
+  return (
+    "#!/bin/bash\n" +
+    "# ToDoList → Mac 提醒事项 同步脚本\n" +
+    "# 双击运行；首次使用请右键此文件 → 「打开」以绕过 Gatekeeper\n" +
+    "\n" +
+    "osascript -l JavaScript <<'JXA_END'\n" +
+    "var app = Application('Reminders');\n" +
+    "app.includeStandardAdditions = true;\n" +
+    "\n" +
+    "var tasks = " +
+    tasksLiteral +
+    ";\n" +
+    "\n" +
+    "// 查找或创建 ToDoList 提醒列表\n" +
+    "var listName = 'ToDoList';\n" +
+    "var list = app.lists.byName(listName);\n" +
+    "if (!list.exists()) {\n" +
+    "  app.lists.push(app.List({name: listName}));\n" +
+    "  list = app.lists.byName(listName);\n" +
+    "}\n" +
+    "\n" +
+    "// 收集已有提醒的标题，避免重复创建\n" +
+    "var existingReminders = list.reminders();\n" +
+    "var existingMap = {};\n" +
+    "for (var i = 0; i < existingReminders.length; i++) {\n" +
+    "  try {\n" +
+    "    existingMap[existingReminders[i].name()] = existingReminders[i];\n" +
+    "  } catch (e) {}\n" +
+    "}\n" +
+    "\n" +
+    "var created = 0;\n" +
+    "var createdDone = 0;\n" +
+    "var skipped = 0;\n" +
+    "var completedExisting = 0;\n" +
+    "\n" +
+    "for (var t = 0; t < tasks.length; t++) {\n" +
+    "  var task = tasks[t];\n" +
+    "  var existing = existingMap[task.title];\n" +
+    "\n" +
+    "  // 已存在则跳过创建，但补标记完成状态\n" +
+    "  if (existing) {\n" +
+    "    skipped++;\n" +
+    "    if (task.done) {\n" +
+    "      try {\n" +
+    "        if (!existing.completionDate()) {\n" +
+    "          existing.completionDate = new Date();\n" +
+    "          completedExisting++;\n" +
+    "        }\n" +
+    "      } catch (e) {}\n" +
+    "    }\n" +
+    "    continue;\n" +
+    "  }\n" +
+    "\n" +
+    "  var r = app.Reminder();\n" +
+    "  r.name = task.title;\n" +
+    "\n" +
+    "  // 设置截止日期\n" +
+    "  if (task.date) {\n" +
+    "    var parts = task.date.split('-');\n" +
+    "    var d = new Date(\n" +
+    "      parseInt(parts[0], 10),\n" +
+    "      parseInt(parts[1], 10) - 1,\n" +
+    "      parseInt(parts[2], 10)\n" +
+    "    );\n" +
+    "    if (task.time) {\n" +
+    "      var tp = task.time.split(':');\n" +
+    "      d.setHours(parseInt(tp[0], 10), parseInt(tp[1], 10), 0, 0);\n" +
+    "    } else {\n" +
+    "      d.setHours(9, 0, 0, 0);\n" +
+    "    }\n" +
+    "    r.dueDate = d;\n" +
+    "  }\n" +
+    "\n" +
+    "  // 设置优先级\n" +
+    "  if (task.priority === 'high') {\n" +
+    "    r.priority = 1;\n" +
+    "  } else if (task.priority === 'medium') {\n" +
+    "    r.priority = 5;\n" +
+    "  }\n" +
+    "  // low 不设置，使用默认值\n" +
+    "\n" +
+    "  // 已完成的事项直接标记完成\n" +
+    "  if (task.done) {\n" +
+    "    r.completionDate = new Date();\n" +
+    "    createdDone++;\n" +
+    "  }\n" +
+    "\n" +
+    "  list.reminders.push(r);\n" +
+    "  created++;\n" +
+    "}\n" +
+    "\n" +
+    "var msg = '同步完成！\\n' +\n" +
+    "  '新增提醒：' + created + ' 项\\n' +\n" +
+    "  '其中已完成：' + createdDone + ' 项\\n' +\n" +
+    "  '已跳过（重复）：' + skipped + ' 项';\n" +
+    "if (completedExisting > 0) {\n" +
+    "  msg += '\\n补标记完成：' + completedExisting + ' 项';\n" +
+    "}\n" +
+    "msg;\n" +
+    "JXA_END\n" +
+    "\n" +
+    'echo ""\n' +
+    'echo "按任意键关闭..."\n' +
+    "read -n 1\n"
+  );
 }

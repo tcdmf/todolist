@@ -523,6 +523,16 @@ select:focus {
   background: var(--accent-soft);
 }
 
+#syncRemindersButton {
+  color: #4d7c6b;
+  background: rgba(180, 220, 200, 0.28);
+  border: 1px solid rgba(100, 160, 140, 0.3);
+}
+
+#syncRemindersButton:hover {
+  background: #d5f0e3;
+}
+
 .hidden {
   display: none;
 }
