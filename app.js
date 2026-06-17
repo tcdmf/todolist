@@ -539,9 +539,10 @@ function syncToReminders() {
     "已下载 sync-todolist.command 脚本。\n\n" +
       "下一步：\n" +
       "1. 在访达中找到该文件\n" +
-      "2. 双击运行（首次需右键 → 「打开」以绕过安全提示）\n" +
-      "3. 脚本会自动将事项写入 Mac 提醒事项\n" +
-      "4. iCloud 会自动同步到你的 iPhone"
+      "2. 若提示无权限，先打开终端执行：chmod +x ~/Downloads/sync-todolist.command\n" +
+      "3. 双击运行（首次需右键 → 「打开」以绕过安全提示）\n" +
+      "4. 脚本会自动将事项写入 Mac 提醒事项\n" +
+      "5. iCloud 会自动同步到你的 iPhone"
   );
 }
 
