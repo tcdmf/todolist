@@ -1,5 +1,6 @@
 const storageKey = "todayTodo.tasks.v1";
 const reportCollapsedKey = "todayTodo.reportCollapsed.v1";
+const batchCollapsedKey = "todayTodo.batchCollapsed.v1";
 
 const priorityConfig = {
   high: { label: "重要", className: "priority-high", weight: 0 },
@@ -18,6 +19,13 @@ const elements = {
   date: document.querySelector("#dateInput"),
   time: document.querySelector("#timeInput"),
   priority: document.querySelector("#priorityInput"),
+  batchForm: document.querySelector("#batchForm"),
+  batchInput: document.querySelector("#batchInput"),
+  batchDate: document.querySelector("#batchDateInput"),
+  batchTime: document.querySelector("#batchTimeInput"),
+  batchPriority: document.querySelector("#batchPriorityInput"),
+  batchHint: document.querySelector("#batchHint"),
+  toggleBatchButton: document.querySelector("#toggleBatchButton"),
   list: document.querySelector("#taskList"),
   template: document.querySelector("#taskTemplate"),
   empty: document.querySelector("#emptyState"),
@@ -44,9 +52,11 @@ const elements = {
 };
 
 elements.date.value = getDateKey();
+elements.batchDate.value = getDateKey();
 elements.dailyReportDate.value = getDateKey();
 elements.weeklyReportWeek.value = getWeekKey();
 refreshTodayLabel();
+restoreBatchCollapsed();
 restoreReportCollapsed();
 persistIfMigrated();
 
@@ -72,6 +82,43 @@ elements.form.addEventListener("submit", (event) => {
   elements.priority.value = "medium";
   elements.input.focus();
   persistAndRender();
+});
+
+elements.batchForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const titles = parseBatchTitles(elements.batchInput.value);
+  if (!titles.length) {
+    elements.batchHint.textContent = "请先输入至少一条事项。";
+    return;
+  }
+
+  const now = Date.now();
+  const tasks = titles.map((title, index) => ({
+    id: crypto.randomUUID(),
+    title,
+    date: elements.batchDate.value || getDateKey(),
+    time: elements.batchTime.value,
+    priority: elements.batchPriority.value,
+    done: false,
+    createdAt: now + index,
+    updatedAt: now + index,
+  }));
+
+  state.tasks.push(...tasks);
+  elements.batchInput.value = "";
+  elements.batchDate.value = getDateKey();
+  elements.batchTime.value = "";
+  elements.batchPriority.value = "medium";
+  elements.batchHint.textContent = `已批量添加 ${tasks.length} 条事项。`;
+  persistAndRender();
+});
+
+elements.toggleBatchButton.addEventListener("click", () => {
+  const collapsed = elements.batchForm.classList.toggle("hidden");
+  localStorage.setItem(batchCollapsedKey, JSON.stringify(collapsed));
+  elements.toggleBatchButton.textContent = collapsed ? "展开" : "收起";
+  elements.toggleBatchButton.setAttribute("aria-label", collapsed ? "展开批量添加面板" : "收起批量添加面板");
 });
 
 elements.clearDone.addEventListener("click", () => {
@@ -222,6 +269,13 @@ function mergeTasks(currentTasks, importedTasks) {
     byId.set(task.id, task);
   });
   return [...byId.values()];
+}
+
+function parseBatchTitles(value) {
+  return value
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*(?:[-*•·]|\d+[.)、]|[（(]?\d+[）)])\s*/, "").trim())
+    .filter(Boolean);
 }
 
 function render() {
@@ -459,6 +513,20 @@ function restoreReportCollapsed() {
     }
   } catch {
     // ignore
+  }
+}
+
+function restoreBatchCollapsed() {
+  try {
+    const saved = localStorage.getItem(batchCollapsedKey);
+    const collapsed = saved === null ? true : JSON.parse(saved);
+    elements.batchForm.classList.toggle("hidden", collapsed);
+    elements.toggleBatchButton.textContent = collapsed ? "展开" : "收起";
+    elements.toggleBatchButton.setAttribute("aria-label", collapsed ? "展开批量添加面板" : "收起批量添加面板");
+  } catch {
+    elements.batchForm.classList.add("hidden");
+    elements.toggleBatchButton.textContent = "展开";
+    elements.toggleBatchButton.setAttribute("aria-label", "展开批量添加面板");
   }
 }
 

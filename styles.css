@@ -102,6 +102,7 @@ h1 {
 }
 
 .composer,
+.batch-panel,
 .report-panel,
 .task-panel,
 .metric {
@@ -114,6 +115,67 @@ h1 {
 .composer {
   padding: 14px;
   margin-bottom: 16px;
+}
+
+.batch-panel {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 16px;
+}
+
+.batch-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.batch-header h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.batch-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.batch-text-wrap {
+  color: var(--muted);
+}
+
+textarea {
+  width: 100%;
+  min-height: 142px;
+  resize: vertical;
+  padding: 13px;
+  color: var(--text);
+  background: #fffafd;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  line-height: 1.6;
+  outline: none;
+}
+
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.batch-fields {
+  display: grid;
+  grid-template-columns: 150px 130px 130px auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.batch-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 
 form {
@@ -562,6 +624,7 @@ select:focus {
 
   form,
   .dashboard,
+  .batch-fields,
   .report-controls {
     grid-template-columns: 1fr;
   }

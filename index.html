@@ -50,6 +50,45 @@
         </form>
       </section>
 
+      <section class="batch-panel" aria-label="批量添加事项">
+        <div class="batch-header">
+          <div>
+            <p class="section-label">批量生成</p>
+            <h2>一次粘贴多条 To Do</h2>
+          </div>
+          <button type="button" class="ghost-button" id="toggleBatchButton" aria-label="展开批量添加面板">展开</button>
+        </div>
+        <form id="batchForm" class="batch-form hidden">
+          <label class="batch-text-wrap">
+            <span>事项列表</span>
+            <textarea id="batchInput" rows="6" placeholder="每行一条事项，例如：&#10;整理合同&#10;确认发票信息&#10;预约下周会议"></textarea>
+          </label>
+          <div class="batch-fields">
+            <label>
+              <span>日期</span>
+              <input id="batchDateInput" type="date" />
+            </label>
+            <label>
+              <span>时间</span>
+              <input id="batchTimeInput" type="time" />
+            </label>
+            <label>
+              <span>优先级</span>
+              <select id="batchPriorityInput">
+                <option value="medium">普通</option>
+                <option value="high">重要</option>
+                <option value="low">轻松</option>
+              </select>
+            </label>
+            <button type="submit" class="primary-button" aria-label="批量添加事项">
+              <span aria-hidden="true">+</span>
+              批量添加
+            </button>
+          </div>
+          <p class="batch-hint" id="batchHint">会自动忽略空行，并清理每行开头的编号或项目符号。</p>
+        </form>
+      </section>
+
       <section class="dashboard" aria-label="事项概览">
         <div class="metric">
           <span id="totalCount">0</span>
